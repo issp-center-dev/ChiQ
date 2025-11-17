@@ -222,12 +222,13 @@ def print_Ir(prms : dict):
     # -------------------------------------------------------------
     # R-loop
 
-    print(f"\nResults are saved to 'Ir_site*.dat' (*=0~{n_sites-1})")
+    print(f"\nResults are saved to")
     fs = []
     for site in range(n_sites):
-        filename = f"Ir_site{site}.dat"
+        filename = os.path.join(output_dir, f"Ir_site{site}.dat")
         fs.append(open(filename, 'w'))
         print(f"# I(R=0, r_{site}; R, r_site)", file=fs[-1])
+        print(f"  '{filename}'")
 
     print(f"\nStart R-loop")
     R0 = np.zeros(3, dtype=int)
