@@ -745,7 +745,11 @@ def dcore_chiq(filename, np=1):
     # Delete unnecessary parameters
     delete_parameters(params, block='model', delete=['interaction', 'density_density', 'kanamori', 'slater_f', 'slater_uj', 'slater_basis', 'interaction_file', 'local_potential_matrix', 'local_potential_factor'])
     delete_parameters(params, block='model', delete=['bvec'])
-    delete_parameters(params, block='system', retain=['beta', 'n_iw', 'mu', 'fix_mu', 'prec_mu', 'with_dc', 'no_tail_fit'])
+    system_retain = ['beta', 'n_iw', 'mu', 'fix_mu', 'prec_mu', 'with_dc', 'no_tail_fit']
+    # Parameters that exist only in newer DCore versions (e.g., IR basis parameters).
+    # Retain them only if present, because delete_parameters asserts that every retained key exists.
+    system_retain += [key for key in ('mu_search', 'basis', 'ir_wmax', 'ir_eps') if key in params['system']]
+    delete_parameters(params, block='system', retain=system_retain)
 
     # Summary of input parameters
     print_parameters(params)
