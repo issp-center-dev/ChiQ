@@ -22,6 +22,7 @@
 import os
 import sys
 import copy
+import inspect
 import numpy
 import h5py
 import ast
@@ -51,7 +52,7 @@ def _compare_str_list(list1, list2):
 
 
 def calc_g2_in_impurity_model(solver_name, solver_params, mpirun_command, basis_rot, Umat, gf_struct, beta, n_iw,
-                              Sigma_iw, Gloc_iw, num_wb, num_wf, only_chiloc, ish, freqs=None):
+                              Sigma_iw, Gloc_iw, num_wb, num_wf, save_chiloc, only_chiloc, ish, freqs=None):
     """
 
     Calculate G2 in an impurity model
@@ -73,6 +74,9 @@ def calc_g2_in_impurity_model(solver_name, solver_params, mpirun_command, basis_
     s_params = copy.deepcopy(solver_params)
     s_params['random_seed_offset'] = 1000 * ish
 
+    s_params['save_chiloc'] = save_chiloc
+    s_params['only_chiloc'] = only_chiloc
+
     work_dir_org = os.getcwd()
     work_dir = 'work/imp_shell' + str(ish) + '_bse'
     if not os.path.isdir(work_dir):
@@ -85,7 +89,12 @@ def calc_g2_in_impurity_model(solver_name, solver_params, mpirun_command, basis_
     # Solve the model
     rot = impurity_solvers.compute_basis_rot(basis_rot, sol)
     if flag_box:
-        xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params, only_chiloc)
+        if 'only_chiloc' in inspect.signature(sol.calc_Xloc_ph).parameters:
+            # DCore up to v4.2.0: only_chiloc is a positional argument
+            xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params, only_chiloc)
+        else:
+            # only_chiloc and save_chiloc are passed in s_params
+            xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params)
     else:
         xloc, chiloc = sol.calc_Xloc_ph_sparse(rot, mpirun_command, freqs, num_wb, s_params)
 
@@ -514,6 +523,7 @@ class DMFTBSESolver(DMFTCoreSolver):
                                                               self._sh_quant[ish].Sigma_iw, Gloc_iw_sh[ish],
                                                               self._params['bse']['num_wb'],
                                                               self._params['bse']['num_wf'],
+                                                              self._params['bse']['save_chiloc'],
                                                               self._params['bse']['calc_only_chiloc'],
                                                               ish, freqs=freqs)
 
@@ -650,6 +660,9 @@ def dcore_chiq(filename, np=1):
         pars.add_option("bse", "use_temp_file", bool, False, "Whether or not temporary file is used in computing X0_q. This option will reduce the memory footprints.")
         pars.add_option("bse", "X0q_qpoints_saved", str, 'quadrant', "Specifies for which q points X0q are saved in a HDF file. quadrant or path to a q_path.dat file.")
 
+    if "save_chiloc" not in pars.get_predefined_options("bse"):
+        pars.add_option("bse", "save_chiloc", str, 'default', "Chosen from 'default', 'True', or 'False'. If True, chi_loc is saved to get better convergence against num_wf in ChiQ. For 'default', the solver decides.")
+
     pars.add_option("bse", "h5_compression", str, "gzip", "Compression algorithm for HDF5 output")
     pars.add_option("bse", "h5_compression_opts", int, 4, "Compression level of gzip for HDF5 output")
 
@@ -668,7 +681,10 @@ def dcore_chiq(filename, np=1):
     # Delete unnecessary parameters
     delete_parameters(params, block='model', delete=['interaction', 'density_density', 'kanamori', 'slater_f', 'slater_uj', 'slater_basis', 'interaction_file', 'local_potential_matrix', 'local_potential_factor'])
     delete_parameters(params, block='model', delete=['bvec'])
-    delete_parameters(params, block='system', retain=['beta', 'n_iw', 'mu', 'fix_mu', 'prec_mu', 'with_dc', 'no_tail_fit'])
+    # 'basis', 'ir_wmax' and 'ir_eps' are used by DMFTCoreSolver in recent DCore
+    retain = ['beta', 'n_iw', 'mu', 'fix_mu', 'prec_mu', 'with_dc', 'no_tail_fit']
+    retain += [key for key in ['basis', 'ir_wmax', 'ir_eps'] if key in params['system']]
+    delete_parameters(params, block='system', retain=retain)
 
     # Summary of input parameters
     print_parameters(params)
