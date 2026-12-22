@@ -44,7 +44,7 @@
 </div>
 <section id="description">
 <h2>Description<a class="headerlink" href="#description" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">chiq_main.py</span></code> is a main script for solving the Bethe-Salpeter equation. MPI-based parallel computation is supported. A shared library implemented in C++ is called internally.</p>
+<p><code class="docutils literal notranslate"><span class="pre">chiq_main.py</span></code> is a main script for solving the Bethe-Salpeter equation. MPI-based parallel computation is supported. The solver backend is selected by the <code class="docutils literal notranslate"><span class="pre">backend</span></code> option in the <code class="docutils literal notranslate"><span class="pre">[chiq_main]</span></code> section (see <a class="reference internal" href="../reference/input.html#input"><span class="std std-ref">Input files</span></a>): <code class="docutils literal notranslate"><span class="pre">&quot;cpp&quot;</span></code> (default) calls the compiled C++ shared library, <code class="docutils literal notranslate"><span class="pre">&quot;numpy&quot;</span></code> uses an equivalent pure-Python implementation, and <code class="docutils literal notranslate"><span class="pre">&quot;cupy&quot;</span></code> is reserved for a future GPU backend.</p>
 </section>
 <section id="positional-arguments">
 <h2>Positional Arguments<a class="headerlink" href="#positional-arguments" title="Link to this heading">¶</a></h2>

@@ -53,6 +53,7 @@ Below is a template of the input file.</p>
 <span class="k">[chiq_main]</span>
 <span class="n">work_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"work/chiq"</span>
 <span class="c1"># num_wf = 20  # If not specified, the value is determined from X_loc</span>
+<span class="c1"># backend = "cpp"  # solver backend: "cpp" (default), "numpy", or "cupy"</span>
 
 <span class="k">[chiq_post]</span>
 <span class="n">output_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span>
@@ -134,6 +135,11 @@ Below is a template of the input file.</p>
 <td><p>int</p></td>
 <td><p>Not specified</p></td>
 <td><p>Number of fermionic Matsubara frequencies. If not specified, num_wf is determined from X_loc in the input HDF5 file. num_wf can be smaller than the actual number of Matsubara frequencies in the input file.</p></td>
+</tr>
+<tr class="row-even"><td><p>backend</p></td>
+<td><p>string</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;cpp&quot;</span></code></p></td>
+<td><p>Solver backend. <code class="docutils literal notranslate"><span class="pre">&quot;cpp&quot;</span></code> (default) uses the compiled C++ solver and is recommended for production. <code class="docutils literal notranslate"><span class="pre">&quot;numpy&quot;</span></code> is a pure-Python/NumPy reimplementation that reproduces the C++ results (useful for debugging or compiler-free environments) but is single-threaded and typically several times to ~20x slower per solve (heaviest for the inversion-based <code class="docutils literal notranslate"><span class="pre">bse</span></code>/<code class="docutils literal notranslate"><span class="pre">scl</span></code>/<code class="docutils literal notranslate"><span class="pre">rrpa</span></code> schemes; see <code class="docutils literal notranslate"><span class="pre">tests/python/non-mpi/solver/benchmark_backends.py</span></code>). <code class="docutils literal notranslate"><span class="pre">&quot;cupy&quot;</span></code> is reserved for a future GPU backend and is not yet enabled.</p></td>
 </tr>
 </tbody>
 </table>
