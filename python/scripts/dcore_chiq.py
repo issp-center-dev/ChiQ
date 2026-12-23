@@ -22,6 +22,7 @@
 import os
 import sys
 import copy
+import inspect
 import numpy
 import h5py
 import ast
@@ -88,7 +89,12 @@ def calc_g2_in_impurity_model(solver_name, solver_params, mpirun_command, basis_
     # Solve the model
     rot = impurity_solvers.compute_basis_rot(basis_rot, sol)
     if flag_box:
-        xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params)
+        if 'only_chiloc' in inspect.signature(sol.calc_Xloc_ph).parameters:
+            # DCore up to v4.2.0: only_chiloc is a positional argument
+            xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params, only_chiloc)
+        else:
+            # only_chiloc and save_chiloc are passed in s_params
+            xloc, chiloc = sol.calc_Xloc_ph(rot, mpirun_command, num_wf, num_wb, s_params)
     else:
         xloc, chiloc = sol.calc_Xloc_ph_sparse(rot, mpirun_command, freqs, num_wb, s_params)
 
@@ -726,6 +732,9 @@ def dcore_chiq(filename, np=1):
         pars.add_option("bse", "calc_only_chiloc", bool, False, "Calculate only chi_loc but no X_loc (for SCL, rRPA). Do not activate skip_Xloc when using this option.")
         pars.add_option("bse", "use_temp_file", bool, False, "Whether or not temporary file is used in computing X0_q. This option will reduce the memory footprints.")
         pars.add_option("bse", "X0q_qpoints_saved", str, 'quadrant', "Specifies for which q points X0q are saved in a HDF file. quadrant or path to a q_path.dat file.")
+
+    if "save_chiloc" not in pars.get_predefined_options("bse"):
+        pars.add_option("bse", "save_chiloc", str, 'default', "Chosen from 'default', 'True', or 'False'. If True, chi_loc is saved to get better convergence against num_wf in ChiQ. For 'default', the solver decides.")
 
     pars.add_option("bse", "h5_compression", str, "gzip", "Compression algorithm for HDF5 output")
     pars.add_option("bse", "h5_compression_opts", int, 4, "Compression level of gzip for HDF5 output")
