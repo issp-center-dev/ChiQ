@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Frequently asked questions &#8212; ChiQ  documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=0fc419ee" />
+    <link rel="stylesheet" type="text/css" href="../_static/wild.css?v=755527b2" />
+    <link rel="stylesheet" type="text/css" href="../_static/chiq.css?v=a9ac29d5" />
+    <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="author" title="About these documents" href="../about.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Reporting issues" href="issues.html" />
+    <link rel="prev" title="Support" href="../support.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="issues.html" title="Reporting issues"
+             accesskey="N">next</a></li>
+        <li class="right" >
+          <a href="../support.html" title="Support"
+             accesskey="P">previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">ChiQ  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../support.html" accesskey="U">Support</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Frequently asked questions</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="frequently-asked-questions">
+<h1>Frequently asked questions<a class="headerlink" href="#frequently-asked-questions" title="Link to this heading">¶</a></h1>
+<section id="hdf5-files">
+<h2>HDF5 files<a class="headerlink" href="#hdf5-files" title="Link to this heading">¶</a></h2>
+<p>ChiQ exchanges all data through HDF5 files (see <a class="reference internal" href="../reference/hdf5.html#reference-hdf5"><span class="std std-ref">Structure of HDF5 file</span></a>).
+This section collects practical points about handling these files.</p>
+<section id="why-is-dmft-bse-h5-so-large-and-how-can-i-make-it-smaller">
+<h3>Why is <code class="docutils literal notranslate"><span class="pre">dmft_bse.h5</span></code> so large, and how can I make it smaller?<a class="headerlink" href="#why-is-dmft-bse-h5-so-large-and-how-can-i-make-it-smaller" title="Link to this heading">¶</a></h3>
+<p>The file is usually dominated by <code class="docutils literal notranslate"><span class="pre">X0_q</span></code>, the bare susceptibility stored for every q point.
+Its size grows as the fourth power of the number of orbitals,
+and linearly in the number of q points (<code class="docutils literal notranslate"><span class="pre">X0q_qpoints_saved</span></code>),
+in the number of fermionic frequencies (<code class="docutils literal notranslate"><span class="pre">num_wf</span></code>) and in the number of bosonic frequencies (<code class="docutils literal notranslate"><span class="pre">num_wb</span></code>).</p>
+<p>To reduce it:</p>
+<ul class="simple">
+<li><p>Save only the q points you need: set <code class="docutils literal notranslate"><span class="pre">X0q_qpoints_saved</span></code> in <code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> to a <code class="docutils literal notranslate"><span class="pre">q_path.dat</span></code> file instead of <code class="docutils literal notranslate"><span class="pre">quadrant</span></code>.</p></li>
+<li><p>Use the smallest <code class="docutils literal notranslate"><span class="pre">num_wf</span></code> and <code class="docutils literal notranslate"><span class="pre">num_wb</span></code> that give converged results.</p></li>
+<li><p>Keep compression enabled (<code class="docutils literal notranslate"><span class="pre">h5_compression</span> <span class="pre">=</span> <span class="pre">&quot;gzip&quot;</span></code>, the default). A higher <code class="docutils literal notranslate"><span class="pre">h5_compression_opts</span></code> makes the file somewhat smaller at the cost of slower writing.</p></li>
+</ul>
+<p>See <a class="reference internal" href="../programs/dcore_chiq.html"><span class="doc">dcore_chiq</span></a> for these parameters.</p>
+</section>
+<section id="i-deleted-or-overwrote-data-but-the-file-did-not-shrink">
+<h3>I deleted or overwrote data, but the file did not shrink<a class="headerlink" href="#i-deleted-or-overwrote-data-but-the-file-did-not-shrink" title="Link to this heading">¶</a></h3>
+<p>HDF5 does not return the space of deleted datasets to the file system.
+When ChiQ saves a dataset that already exists, it deletes the old dataset and writes a new one,
+so running <code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> or <code class="docutils literal notranslate"><span class="pre">chiq_main</span></code> again on the same file can make it grow.
+To reclaim the space, copy the file with <code class="docutils literal notranslate"><span class="pre">h5repack</span></code> (part of the HDF5 tools):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>h5repack<span class="w"> </span>dmft_bse.h5<span class="w"> </span>dmft_bse_packed.h5
+$<span class="w"> </span>mv<span class="w"> </span>dmft_bse_packed.h5<span class="w"> </span>dmft_bse.h5
+</pre></div>
+</div>
+<p>Writing the output of <code class="docutils literal notranslate"><span class="pre">chiq_main</span></code> to a separate file (<code class="docutils literal notranslate"><span class="pre">output</span></code> in <code class="docutils literal notranslate"><span class="pre">[chiq_common]</span></code>)
+keeps the input file unchanged, so it can be reused without growing.</p>
+</section>
+<section id="a-file-named-g-k-iw-temp-h5-is-left-in-the-working-directory">
+<h3>A file named <code class="docutils literal notranslate"><span class="pre">G_k_iw_temp.h5</span></code> is left in the working directory<a class="headerlink" href="#a-file-named-g-k-iw-temp-h5-is-left-in-the-working-directory" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> writes the k-resolved Green’s function to this temporary file when <code class="docutils literal notranslate"><span class="pre">use_temp_file</span> <span class="pre">=</span> <span class="pre">True</span></code>.
+It is not needed after <code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> has finished and can be deleted.</p>
+</section>
+<section id="unable-to-lock-file-errors-on-a-shared-file-system">
+<h3><code class="docutils literal notranslate"><span class="pre">unable</span> <span class="pre">to</span> <span class="pre">lock</span> <span class="pre">file</span></code> errors on a shared file system<a class="headerlink" href="#unable-to-lock-file-errors-on-a-shared-file-system" title="Link to this heading">¶</a></h3>
+<p>HDF5 locks a file while it is open.
+On some network or parallel file systems (for example NFS or Lustre) locking is not supported,
+and opening a file fails with an error such as <code class="docutils literal notranslate"><span class="pre">unable</span> <span class="pre">to</span> <span class="pre">lock</span> <span class="pre">file</span></code>.
+In that case, disable file locking before running ChiQ:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="nv">HDF5_USE_FILE_LOCKING</span><span class="o">=</span>FALSE
+</pre></div>
+</div>
+<p>With locking disabled, make sure that no two programs write to the same file at the same time.
+For the same reason, do not run <code class="docutils literal notranslate"><span class="pre">chiq_main</span></code> or <code class="docutils literal notranslate"><span class="pre">chiq_post</span></code> on a file while <code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> is still writing it.</p>
+</section>
+<section id="a-run-was-interrupted-can-i-trust-the-file">
+<h3>A run was interrupted. Can I trust the file?<a class="headerlink" href="#a-run-was-interrupted-can-i-trust-the-file" title="Link to this heading">¶</a></h3>
+<p>Not necessarily. If a program stops while writing (for example, killed by the job scheduler at the time limit),
+the file may be incomplete or, in rare cases, unreadable.
+Rerun the step that was interrupted.
+For long calculations, keep a copy of <code class="docutils literal notranslate"><span class="pre">dmft_bse.h5</span></code> after <code class="docutils literal notranslate"><span class="pre">dcore_chiq</span></code> has finished,
+so that <code class="docutils literal notranslate"><span class="pre">chiq_main</span></code> can be rerun without recomputing <code class="docutils literal notranslate"><span class="pre">X0_q</span></code>.</p>
+</section>
+<section id="how-can-i-look-inside-a-file">
+<h3>How can I look inside a file?<a class="headerlink" href="#how-can-i-look-inside-a-file" title="Link to this heading">¶</a></h3>
+<p>The HDF5 command line tools show the structure and contents:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>h5ls<span class="w"> </span>-r<span class="w"> </span>dmft_bse.h5<span class="w">          </span><span class="c1"># list all groups and datasets</span>
+$<span class="w"> </span>h5dump<span class="w"> </span>-d<span class="w"> </span>/bse/info/beta<span class="w"> </span>dmft_bse.h5
+</pre></div>
+</div>
+<p>To read data from Python, use the <code class="docutils literal notranslate"><span class="pre">h5BSE</span></code> class described in <a class="reference internal" href="../reference/h5bse.html#reference-h5bse"><span class="std std-ref">Access to HDF5 file</span></a>.</p>
+</section>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h3><a href="../index.html">Table of Contents</a></h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../about.html">About ChiQ</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../install.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorial.html">Tutorial</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference.html">Reference Manual</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../programs.html">Programs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../algorithms.html">Algorithms</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../support.html">Support</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Frequently asked questions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="issues.html">Reporting issues</a></li>
+</ul>
+</li>
+</ul>
+
+  <div>
+    <h4>Previous topic</h4>
+    <p class="topless"><a href="../support.html"
+                          title="previous chapter">Support</a></p>
+  </div>
+  <div>
+    <h4>Next topic</h4>
+    <p class="topless"><a href="issues.html"
+                          title="next chapter">Reporting issues</a></p>
+  </div>
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="issues.html" title="Reporting issues"
+             >next</a></li>
+        <li class="right" >
+          <a href="../support.html" title="Support"
+             >previous</a> |</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">ChiQ  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../support.html" >Support</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">Frequently asked questions</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright 2025-, The University of Tokyo.
+    </div>
+  </body>
+</html>
